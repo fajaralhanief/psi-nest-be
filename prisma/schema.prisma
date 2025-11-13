@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPERADMIN
+  KADIV
+  DEPT_HEAD
+  STAFF
+}
+
+model users {
+  id            String      @id(map: "users_pk") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String      @default("") @db.VarChar(255)
+  username      String      @unique(map: "users_username_un") @db.VarChar 
+  password      String
+  email         String      @default("") @db.VarChar(255)
+  phone         String?     @db.VarChar(50)
+  address       String?     @db.VarChar(500)
+  city_id       String?     @db.Uuid
+  province_id   String?     @db.Uuid
+  country_id    String?     @db.Uuid
+  employee_id   String?     @db.Uuid
+  created_by    String?      @db.VarChar(255)
+  created_at    DateTime?    @default(now()) @db.Timestamp(0)
+  updated_at    DateTime?    @default(now()) @db.Timestamp(0)
+  updated_by    String?      @db.VarChar(255)
+  deleted_at    DateTime?   @db.Timestamp(0)
+  deleted_by    String?     @db.VarChar(255)
+  cities        cities?     @relation(fields: [city_id], references: [id], onUpdate: NoAction, map: "users_cities_fk")
+  provinces     provinces?  @relation(fields: [province_id], references: [id], onUpdate: NoAction, map: "users_provinces_fk")
+  countries     countries?  @relation(fields: [country_id], references: [id], onUpdate: NoAction, map: "users_countries_fk")
+  employees     employees?  @relation(fields: [employee_id], references: [id], onUpdate: NoAction, map: "users_employees_fk")
+  user_companies user_companies[]
+  user_roles     user_roles[]
+}
+
+model positions {
+  id            String       @id(map: "positions_pk") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String       @db.VarChar(255)
+  user_companies user_companies[]
+}
+
+model companies {
+  id            String       @id(map: "companies_pk") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code          String       @unique(map: "companies_un") @db.VarChar(20)
+  name          String       @db.VarChar(255)
+  created_by    String?       @db.VarChar(255)
+  created_at    DateTime?     @default(now()) @db.Timestamp(0)
+  updated_by    String?       @db.VarChar(255)
+  updated_at    DateTime?     @default(now()) @db.Timestamp(0)
+  deleted_by    String?      @db.VarChar(255)
+  deleted_at    DateTime?    @db.Timestamp(0)
+  user_companies user_companies[]
+  user_roles     user_roles[]
+  employees      employees[]
+}
+
+model employees {
+  id          String       @id(map: "employees_pk") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String       @db.VarChar(50)
+  name        String       @db.VarChar(255)
+  created_by  String       @db.VarChar(255)
+  created_at  DateTime?     @default(now()) @db.Timestamp(0)
+  updated_at  DateTime?     @default(now()) @db.Timestamp(0)
+  updated_by  String?       @db.VarChar(255)
+  deleted_at  DateTime?    @db.Timestamp(0)
+  deleted_by  String?      @db.VarChar(255)
+  company_id  String        @db.Uuid
+  companies   companies     @relation(fields: [company_id], references: [id], onUpdate: NoAction, map: "employees_fk")
+  users users[] @relation(map: "users_employees_fk")
+}
+
+
+model cities {
+  id            String       @id(map: "cities_pk") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  province_id   String       @db.Uuid
+  name          String       @db.VarChar(255)
+  provinces     provinces    @relation(fields: [province_id], references: [id], onUpdate: NoAction, map: "cities_provinces_fk")
+  users         users[]
+}
+
+model provinces {
+  id            String       @id(map: "provinces_pk") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  country_id    String       @db.Uuid
+  name          String       @db.VarChar(255)
+  countries     countries    @relation(fields: [country_id], references: [id], onUpdate: NoAction, map: "provinces_countries_fk")
+  cities        cities[]
+  users         users[]
+}
+
+model countries {
+  id            String       @id(map: "countries_pk") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String       @db.VarChar(255)
+  provinces     provinces[]
+  users         users[]
+}
+
+model roles {
+  id            String       @id(map: "roles_pk") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String       @db.VarChar(100)
+  user_roles    user_roles[]
+}
+
+model user_companies {
+  user_id       String       @db.Uuid
+  position_id   String       @db.Uuid
+  company_id    String       @db.Uuid
+  users         users        @relation(fields: [user_id], references: [id], onUpdate: NoAction, map: "user_companies_users_fk")
+  positions     positions    @relation(fields: [position_id], references: [id], onUpdate: NoAction, map: "user_companies_positions_fk")
+  companies     companies    @relation(fields: [company_id], references: [id], onUpdate: NoAction, map: "user_companies_companies_fk")
+
+  @@id([user_id, position_id, company_id], map: "user_companies_pk")
+}
+
+model user_roles {
+  user_id       String       @db.Uuid
+  role_id       String       @db.Uuid
+  company_id    String       @db.Uuid
+  users         users        @relation(fields: [user_id], references: [id], onUpdate: NoAction, map: "user_roles_users_fk")
+  roles         roles        @relation(fields: [role_id], references: [id], onUpdate: NoAction, map: "user_roles_roles_fk")
+  companies     companies    @relation(fields: [company_id], references: [id], onUpdate: NoAction, map: "user_roles_companies_fk")
+
+  @@id([user_id, role_id, company_id], map: "user_roles_pk")
+}
